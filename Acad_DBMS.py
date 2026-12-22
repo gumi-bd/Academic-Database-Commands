@@ -14,6 +14,22 @@ class DBException(Exception):
 
 # Utility functions
 
+def fetch_one(connection, sql_cmd, params):
+  '''
+  Function to run a SELECT query and return at most one result row
+  params
+   - connection: mysql connector
+   - sql_cmd: (str) SELECT statement with %s placeholders
+   - params: (tuple) values bound to the placeholders in sql_cmd
+  returns
+   - result: (tuple) the first row of the result set. None, if not found
+  '''
+  with connection.cursor() as cursor:
+    cursor.execute(sql_cmd, params)
+    result = cursor.fetchone()
+  
+  return result
+
 #Returns
 def verify_rollNo(connection, rollNo):
   '''
@@ -24,13 +40,8 @@ def verify_rollNo(connection, rollNo):
   returns
    - rollNo_result: (tuple) the result of DB operation - (rollNo, name). None, if not found
   '''
-  rollNo_result = None
-  with connection.cursor() as cursor:
-    sql_cmd = "SELECT rollNo, name FROM student WHERE rollNo = %s"
-    cursor.execute(sql_cmd, (rollNo, ))
-    rollNo_result = cursor.fetchone()
-  
-  return rollNo_result
+  sql_cmd = "SELECT rollNo, name FROM student WHERE rollNo = %s"
+  return fetch_one(connection, sql_cmd, (rollNo, ))
 
 def verify_deptId(connection, deptId):
   '''
@@ -42,13 +53,8 @@ def verify_deptId(connection, deptId):
   returns
    - deptId_result: (tuple) the result of DB operation - (deptId, name). None, if not found
   '''
-  deptId_result = None
-  with connection.cursor() as cursor:
-    sql_cmd = "SELECT deptId, name FROM department WHERE deptId = %s"
-    cursor.execute(sql_cmd, (deptId, ))
-    deptId_result = cursor.fetchone()
-  
-  return deptId_result
+  sql_cmd = "SELECT deptId, name FROM department WHERE deptId = %s"
+  return fetch_one(connection, sql_cmd, (deptId, ))
 
 def verify_courseId_deptId(connection, courseId, deptId):
   '''
@@ -61,13 +67,8 @@ def verify_courseId_deptId(connection, courseId, deptId):
   returns
    - courseId_result: (tuple) the result of DB operation - (courseId, cname). None, if not found
   '''
-  courseId_result = None
-  with connection.cursor() as cursor:
-    sql_cmd = "SELECT courseId, cname FROM course WHERE courseId = %s AND deptNo = %s"
-    cursor.execute(sql_cmd, (courseId, deptId))
-    courseId_result = cursor.fetchone()
-  
-  return courseId_result
+  sql_cmd = "SELECT courseId, cname FROM course WHERE courseId = %s AND deptNo = %s"
+  return fetch_one(connection, sql_cmd, (courseId, deptId))
 
 def verify_courseId_offer(connection, courseId, year, sem):
   '''
@@ -81,14 +82,9 @@ def verify_courseId_offer(connection, courseId, year, sem):
   returns
    - course_offered: (bool) whether the course is offered in the given year and sem
   '''
-  course_offered = True
-  with connection.cursor() as cursor:
-    offer_cmd = "SELECT * FROM teaching WHERE courseId = %s and sem = %s and year = %s"
-    cursor.execute(offer_cmd, (courseId, sem, year))
-    if cursor.fetchone() == None:
-      course_offered = False
-  
-  return course_offered
+  offer_cmd = "SELECT * FROM teaching WHERE courseId = %s and sem = %s and year = %s"
+  course_offered = fetch_one(connection, offer_cmd, (courseId, sem, year))
+  return course_offered is not None
 
 def verify_profId(connection, profId):
   '''
@@ -100,13 +96,8 @@ def verify_profId(connection, profId):
   returns
    - profId_result: (tuple) the result of DB operation - (empId, name). None, if not found
   '''
-  profId_result = None
-  with connection.cursor() as cursor:
-    sql_cmd = "SELECT empId, name FROM professor WHERE empId = %s"
-    cursor.execute(sql_cmd, (profId, ))
-    profId_result = cursor.fetchone()
-  
-  return profId_result
+  sql_cmd = "SELECT empId, name FROM professor WHERE empId = %s"
+  return fetch_one(connection, sql_cmd, (profId, ))
 
 def validate_course_prof(connection, courseId, profId, year, sem):
   '''
@@ -120,13 +111,8 @@ def validate_course_prof(connection, courseId, profId, year, sem):
   returns
    - result: (tuple) the result of DB operation - (empId, courseId, classroom). None, if not found
   '''
-  result = None
-  with connection.cursor() as cursor:
-    sql_cmd = "SELECT empId, courseId, classroom FROM teaching WHERE empId = %s and courseId = %s and sem = %s and year = %s"
-    cursor.execute(sql_cmd, (profId, courseId, sem, year))
-    result = cursor.fetchone()
-  
-  return result
+  sql_cmd = "SELECT empId, courseId, classroom FROM teaching WHERE empId = %s and courseId = %s and sem = %s and year = %s"
+  return fetch_one(connection, sql_cmd, (profId, courseId, sem, year))
 
 def update_teaching(connection, courseId, profId, year, sem, classroom):
   '''
